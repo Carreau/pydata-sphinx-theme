@@ -44,6 +44,7 @@ extensions = [
     # custom extentions
     "_extension.gallery_directive",
     "_extension.component_directive",
+    "_extension.linkcheck_proxy",
     # For extension examples and demos
     "myst_parser",
     "ablog",

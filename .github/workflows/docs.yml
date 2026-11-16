@@ -133,6 +133,10 @@ jobs:
 
       - name: "Check for broken links 🔗"
         run: python -Im tox run -e docs-linkcheck
+        env:
+          # on PRs, skip the links that the shared link-check-proxy already
+          # knows to be fine (public snapshot, no credentials needed)
+          LINKCHECK_PROXY: ${{ github.event_name == 'pull_request' && 'snapshot' || '' }}
 
       - name: "Upload file with broken links 📤"
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f

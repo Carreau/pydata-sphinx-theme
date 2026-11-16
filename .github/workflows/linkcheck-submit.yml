@@ -1,0 +1,50 @@
+# Register the external links of our docs with the shared link-check-proxy
+# (https://link-check-proxy.carreau.workers.dev), so that it keeps checking them
+# and pull requests can skip the links that it knows to be fine.
+# This is a separate workflow (not part of docs.yml) because it needs the
+# `id-token: write` permission, which workflows called from publish.yml don't have.
+# All URLs submitted to the proxy become public, ours are already.
+
+name: linkcheck-submit
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  FORCE_COLOR: "1" # Make tools pretty
+  PIP_DISABLE_PIP_VERSION_CHECK: "1" # Don't check for pip updates
+
+# disable all permissions by default
+permissions: {}
+
+on:
+  push:
+    branches:
+      - main
+  # the proxy forgets URLs that nobody asked about for 30 days
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+jobs:
+  submit:
+    # only run this workflow for pydata owned repositories (avoid forks)
+    if: github.repository_owner == 'pydata'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # to authenticate to link-check-proxy, nothing else
+    steps:
+      - name: "Checkout repository 🛎"
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+
+      - name: "Setup CI environment 🛠"
+        # Important: make sure to update the SHA after making any changes to the set-dev-env action
+        uses: pydata/pydata-sphinx-theme/.github/actions/set-dev-env@469e90895696e21b765121e952d84ea82c71410c
+
+      - name: "Submit links to link-check-proxy 🔗"
+        run: python -Im tox run -e docs-linkcheck
+        env:
+          LINKCHECK_PROXY: submit
